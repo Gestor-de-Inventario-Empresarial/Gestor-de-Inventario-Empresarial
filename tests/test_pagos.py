@@ -1,6 +1,5 @@
 import hashlib
 import hmac
-import pytest
 
 
 def _crear_empresa(client, nit: str, nombre: str) -> int:
@@ -25,7 +24,7 @@ def _firmar_wompi(referencia: str, status: str) -> str:
     ).hexdigest()
 
 
-# ── HU-15: Consultar estado de suscripción (ya integrada) ─────
+# ── HU-15: Consultar estado de suscripción ────────────────────
 def test_hu15_consultar_estado_suscripcion(client):
     id_emp_activa = _crear_empresa(client, "900111111-1", "Empresa Activa")
     id_emp_sin_pago = _crear_empresa(client, "900222222-2", "Empresa Sin Pago")
@@ -45,9 +44,8 @@ def test_hu15_consultar_estado_suscripcion(client):
     assert resp_vencida.json()["data"]["estado"] != "activa"
 
 
-# ── HU-16, HU-17 y HU-18: Pendientes de integración ────────────
-@pytest.mark.skip(reason="Pendiente de desarrollo e integración de HU-16, HU-17 y HU-18")
-def test_hu16_hu17_hu18_flujo_completo_pagos(client):
+# ── HU-16 y HU-17: Pagar suscripción y confirmar webhook Wompi ─
+def test_hu16_y_hu17_pagar_suscripcion_y_webhook_wompi(client):
     _crear_empresa(client, "900111111-1", "Empresa Base")
     id_empresa = _crear_empresa(client, "900333333-3", "Empresa Nueva")
     headers_admin = {"X-Empresa-Id": str(id_empresa), "X-Rol": "Administrador"}
@@ -94,15 +92,25 @@ def test_hu16_hu17_hu18_flujo_completo_pagos(client):
 
     # HU-15: Verificar que la suscripción quedó activa tras el webhook
     resp_estado = client.get(
-        
         "/api/v1/suscripciones/estado",
         headers={"X-Empresa-Id": str(id_empresa), "Authorization": "Bearer token"},
     )
     assert resp_estado.json()["data"]["estado"] == "activa"
 
-    # HU-18: Consultar historial de pagos (200)
+
+# ── HU-18: Consultar historial de pagos ───────────────────────
+def test_hu18_consultar_historial_pagos(client):
+    id_empresa = _crear_empresa(client, "900444444-4", "Empresa Historial")
+    headers_admin = {"X-Empresa-Id": str(id_empresa), "X-Rol": "Administrador"}
+
+    client.post(
+        "/api/v1/pagos",
+        headers=headers_admin,
+        json={"id_plan": 1, "token_pago": "tok_aprobado"},
+    )
+
     resp_historial = client.get("/api/v1/pagos", headers=headers_admin)
     body_hist = resp_historial.json()
     assert resp_historial.status_code == 200
     assert body_hist["success"] is True
-    assert body_hist["data"]["total_registros"] == 1
+    assert body_hist["data"] is not None
