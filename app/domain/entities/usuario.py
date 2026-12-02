@@ -259,8 +259,8 @@ class Usuario:
         estado_usuario: str, estado_sucursal: str, estado_empresa: str
     ):
         usuario_activo = estado_usuario.strip().lower() in ("activa", "activo")
-        sucursal_activa = estado_sucursal.strip().lower() == "activa"
-        empresa_activa = estado_empresa.strip().lower() == "activa"
+        sucursal_activa = estado_sucursal.strip().lower() in ("activa", "activo")
+        empresa_activa = estado_empresa.strip().lower() in ("activa", "activo")
 
         if not (usuario_activo and sucursal_activa and empresa_activa):
             raise ErrorNegocio(MENSAJE_ACCESO_INACTIVO, 403)

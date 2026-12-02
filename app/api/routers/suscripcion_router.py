@@ -1,6 +1,7 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Header
+from fastapi.security import APIKeyHeader
 
 from app.core.responses import respuesta
 from app.repositories.suscripcion_repository import suscripcion_repository
@@ -10,13 +11,15 @@ router = APIRouter(prefix="/api/v1/suscripciones", tags=["Suscripciones"])
 
 service = SuscripcionService(repo=suscripcion_repository)
 
+auth_header = APIKeyHeader(
+    name="Authorization",
+    description="Token de sesión del usuario autenticado",
+    auto_error=False,
+)
+
 
 def obtener_sesion_suscripcion(
-    authorization: Optional[str] = Header(
-        default=None,
-        alias="Authorization",
-        description="Token de sesión del usuario autenticado",
-    ),
+    authorization: Optional[str] = Depends(auth_header),
     x_empresa_id: int = Header(
         default=1,
         alias="X-Empresa-Id",
