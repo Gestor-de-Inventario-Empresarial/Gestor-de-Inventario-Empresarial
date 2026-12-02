@@ -2,6 +2,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, Query, status
 from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader
 
 from app.core.exceptions import ErrorNegocio
 from app.core.responses import respuesta
@@ -18,6 +19,12 @@ router = APIRouter(
 )
 service = TrasladoService(repo=traslado_repository)
 
+auth_header = APIKeyHeader(
+    name="Authorization",
+    description="Token de sesión del usuario autenticado",
+    auto_error=False,
+)
+
 
 def obtener_sucursal_sesion(
     x_sucursal_id: int = Header(
@@ -30,11 +37,7 @@ def obtener_sucursal_sesion(
 
 
 def obtener_sesion_consulta(
-    authorization: Optional[str] = Header(
-        default=None,
-        alias="Authorization",
-        description="Token de sesión del usuario autenticado",
-    ),
+    authorization: Optional[str] = Depends(auth_header),
     x_sucursal_id: int = Header(
         default=1,
         alias="X-Sucursal-Id",
@@ -42,7 +45,6 @@ def obtener_sesion_consulta(
     ),
 ) -> tuple[int, Optional[str]]:
     return x_sucursal_id, authorization
-
 
 def obtener_sesion_radicacion(
     x_sucursal_id: int = Header(
